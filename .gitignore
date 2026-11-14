@@ -1,0 +1,23 @@
+# licensed data from capital iq and orbis, never uploaded
+data/*
+!data/README.md
+
+# result files with numbers for individual firms
+output/tables/margin_deal_level.csv
+output/tables/margin_top10.csv
+output/tables/margin_top10.tex
+
+# python and system files
+__pycache__/
+*.pyc
+*.pkl
+.venv/
+venv/
+.DS_Store
+.vscode/
+
+# printouts of each step
+output/logs/
+
+# personal shortcut for running on a mac
+setup_and_run.command

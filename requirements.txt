@@ -1,0 +1,15 @@
+# python 3.10, 3.11 or 3.12. install with: pip install -r requirements.txt
+# versions are fixed so that the results can be reproduced.
+pandas==2.3.3
+numpy==2.2.6
+scipy==1.15.3
+openpyxl==3.1.5
+rapidfuzz==3.14.5
+matplotlib==3.10.9
+differences==0.3.0
+pyfixest==0.60.0
+formulaic==1.2.2
+statsmodels==0.15.0
+# polars is pulled in by pyfixest. the compat build also runs on older processors and on rosetta.
+polars==2.1.0
+polars-runtime-compat==2.1.0
