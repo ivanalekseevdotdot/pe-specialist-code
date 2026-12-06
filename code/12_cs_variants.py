@@ -55,8 +55,11 @@ DS["max_share"] = pd.to_numeric(DS.max_consumer_share_5plus, errors="coerce")
 DS["strict_id"] = DS.resolution.fillna("").apply(
     lambda r: all(x in ("direct_investor", "via_platform") for x in r.split(";")) and r != ""
 )
-P = P.merge(DS[["ciq_txn_id", "max_share", "strict_id"]], on="ciq_txn_id", how="left")
+# platform means a sponsor is found through an earlier buyout of the buyer
+DS["platform"] = DS.resolution.fillna("").apply(lambda r: "via_platform" in r.split(";"))
+P = P.merge(DS[["ciq_txn_id", "max_share", "strict_id", "platform"]], on="ciq_txn_id", how="left")
 P["strict_id"] = P.strict_id.fillna(False).astype(bool)
+P["platform"] = P.platform.fillna(False).astype(bool)
 
 # 25% cutoff
 P["spec25"] = np.where(
@@ -133,6 +136,15 @@ V = {
     ),
     "Strict sponsor identification: generalist (share < 20%)": (
         P[(P.g == 0) | (P.strict_id & (P.specialist == 0) & (P.classifiable == True))],
+        {},
+    ),
+    "No sponsor found through an earlier buyout: all PE": (P[(P.g == 0) | ~P.platform], {}),
+    "No sponsor found through an earlier buyout: specialist (share >= 20%)": (
+        P[(P.g == 0) | (~P.platform & (P.specialist == 1))],
+        {},
+    ),
+    "No sponsor found through an earlier buyout: generalist (share < 20%)": (
+        P[(P.g == 0) | (~P.platform & (P.specialist == 0) & (P.classifiable == True))],
         {},
     ),
     "Cohorts 2018-2022 only": (P[(P.g == 0) | (P.g >= 2018)], {}),

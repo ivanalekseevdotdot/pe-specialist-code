@@ -7,7 +7,7 @@ the operating performance of their targets more than generalist sponsors do. the
 
 ## data
 
-the data that we use is sourced from s&p capital iq and bureau van dijk orbis. both of these platforms are licensed. hence, we cannot include the data in this public repository.
+the data that we use is sourced from s&p capital iq and bureau van dijk orbis. both of these platforms are licensed. hence, we cannot include the data in this public repository. see `data/README.md` for more info on data.
 
 ## how to run the project
 
