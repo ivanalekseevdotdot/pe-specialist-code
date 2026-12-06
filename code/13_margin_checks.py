@@ -5,6 +5,8 @@ from scipy import stats
 
 warnings.filterwarnings("ignore")
 from differences import ATTgt
+from differences.models.attgt.aggregate import get_att_and_if
+from differences.models.attgt.utility_ntl import filter_ntl
 import pyfixest as pf
 
 P = pd.read_csv("data/interim/estimation_panel.csv", dtype={"bvd_id": str}, low_memory=False)
@@ -21,8 +23,8 @@ m = pd.read_csv("data/interim/peer_matches_stage1.csv", dtype=str)
 OUT = {"ebitda_m": "EBITDA margin", "ln_rev": "Log revenue", "empc_r": "Labour cost / revenue"}
 
 
-# estimator as in step 9
-def cs(df, y, covs=("x_lnrev", "x_growth")):
+# estimator as in step 9. first=1 leaves the deal year out of the average
+def cs(df, y, covs=("x_lnrev", "x_growth"), first=0):
     covs = list(covs)
     d = df[["firm", "year", "g", y] + covs].dropna().copy()
     d["cohort"] = d.g.replace(0, np.nan)
@@ -35,7 +37,14 @@ def cs(df, y, covs=("x_lnrev", "x_growth")):
         progress_bar=False,
     )
     s = a.aggregate("simple").iloc[0]
-    return float(s.iloc[0]), float(s.iloc[1])
+    if first == 0:
+        return float(s.iloc[0]), float(s.iloc[1])
+    # same effects per deal year and year, averaged from a later year on
+    agg = a._result_dict["full_sample"]["aggregate_inst"]
+    cells = filter_ntl(ntl=agg.ntl, relative_period_start_end=(first, None))
+    att, inf = get_att_and_if(ntl=cells, weights=agg.weights, cohort_dummy_flag=True)
+    inf = np.asarray(inf)
+    return float(att), float(np.sqrt(np.sum(inf**2)) / len(inf))
 
 
 rows = []
@@ -60,6 +69,17 @@ for lab, f in [
             r[l], r[l + " se"] = np.nan, np.nan
     rows.append(r)
     print(lab, "done", file=sys.stderr)
+
+# main estimator without the deal year
+r = dict(
+    check="Drop the deal year",
+    estimator="CS",
+    n_pe=P[P.g > 0].bvd_id.nunique(),
+    n_peers=P[P.g == 0].bvd_id.nunique(),
+)
+for y, l in OUT.items():
+    r[l], r[l + " se"] = cs(P, y, first=1)
+rows.append(r)
 
 # (b) and (c) benchmark regression
 T = P[P.g > 0]
