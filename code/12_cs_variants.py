@@ -15,7 +15,8 @@ for c in ["gross_m", "ebitda_m", "empc_r", "mat_r"]:
 
 
 # estimator as in step 9. returns effect and std error
-def run(df, y, cov=True, control="never_treated", covs=("x_lnrev", "x_growth")):
+# rcs=False uses each firm's own change. the default compares group averages
+def run(df, y, cov=True, control="never_treated", covs=("x_lnrev", "x_growth"), rcs=None):
     covs = list(covs)
     d = df[["firm", "year", "g", y] + covs].dropna(subset=[y]).copy()
     if cov:
@@ -27,6 +28,7 @@ def run(df, y, cov=True, control="never_treated", covs=("x_lnrev", "x_growth")):
         formula=f"{y} ~ {' + '.join(covs)}" if cov else y,
         control_group=control,
         est_method="dr" if cov else "reg",
+        as_repeated_cross_section=rcs,
         progress_bar=False,
     )
     s = a.aggregate("simple").iloc[0]
@@ -72,6 +74,15 @@ V = {
     "No covariates (outcome regression)": (P, {"cov": False}),
     "Add pre-deal EBITDA margin as covariate": (P, {"covs": ("x_lnrev", "x_growth", "x_ebitda")}),
     "Not-yet-treated controls (PE targets only)": (P[P.g > 0], {"control": "not_yet_treated"}),
+    "Within-firm changes: all PE": (P, {"rcs": False}),
+    "Within-firm changes: specialist (share >= 20%)": (
+        P[(P.g == 0) | (P.specialist == 1)],
+        {"rcs": False},
+    ),
+    "Within-firm changes: generalist (share < 20%)": (
+        P[(P.g == 0) | ((P.specialist == 0) & (P.classifiable == True))],
+        {"rcs": False},
+    ),
     "Drop deals resolved via current Orbis owner": (P[~(P.via_guo == True)], {}),
     "Specialist (stated consumer focus)": (P[(P.g == 0) | (P.any_stated_consumer_focus == 1)], {}),
     "Non-specialist (stated focus, other)": (
